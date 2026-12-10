@@ -1,0 +1,28 @@
+{
+  "name": "Overtimez",
+  "manufacturer": "GreasyCratez",
+  "version": "0.1.2",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Ovtz",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "OVERTIMEZ",
+  "knobs": [
+    { "parameter": 2, "label": "Time" },
+    { "parameter": 5, "label": "Feedbk" },
+    { "parameter": 6, "label": "Wet" }
+  ],
+  "shiftKnobs": [
+    { "parameter": 3, "label": "Cluster" },
+    { "parameter": 1, "label": "Color" },
+    { "parameter": 4, "label": "Tilt" }
+  ],
+  "file32": "VST/overtimez-arm32.so",
+  "file64": "VST/overtimez-arm64.so",
+  "description": "A hybrid 80s rack echo: Mod, Short, Long and Loop delay, four voicings, four feedback states, cluster taps, tilt EQ, diffusion, scale-quantised motion, tempo sync to the MPC, three preset slots and a circuit-bent BENT page.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}

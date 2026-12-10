@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "overtimez",
+  "kind": "effect",
+  "style": "delay",
+  "family": "Delay",
+  "tags": ["tempo-sync", "analog", "freeze", "looper", "pedal-style"],
+  "clap": ["audio-effect", "delay", "stereo"],
+  "vst3": "Fx|Delay"
+}

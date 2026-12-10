@@ -1,0 +1,82 @@
+# Overtimez
+
+A hybrid 80s rack echo effect for Akai MPC standalone, by GreasyCratez. Modelled on the idea of the Chase Bliss x EAE
+Big Time pedal (no brand, artwork or code copied). Stereo in, stereo out. Not a clone: an original reading.
+
+Status: 0.1.2. Tested on the MPC Key 61 (MPC OS 3.10.1.12), 2026-12-10.
+
+## Look
+
+Dark slate panel between two walnut end cheeks. Six long fader slots with a Phillips screw above and below, chunky
+brushed-aluminium caps with a glowing stripe (red, violet, cyan, cyan, violet, red). Under them the five option
+lists are printed dot-LED lines (touch a line to pick it) above round chrome push buttons; HOLD (ours) is the fourth
+button. Bottom row: TEMPO and BYPASS footswitches, small toggles and icons, a red 7-segment display showing the
+preset slot (L / - / r), and our LOOP and preset-slot buttons. ALT and MIDI use the same slate, walnut and silver.
+The denim colour lives on only in the BENT page. No maker logo or name appears.
+
+## Controls
+
+* Faders: COLOR (preamp drive; level-matched, so it adds grit, not loudness), TIME, CLUSTER (extra taps), TILT EQ, FEEDBACK, WET. Shift layer (ALT page): TEXTURE,
+  RATE, DEPTH, CROSSOVER, DIFFUSE, DRY.
+* Buttons as pills: SCALE (Off / Chrom / Harm / Octave), MOTION (Off / Sine / Square / Env), MODE (Mod / Short /
+  Long / Loop), VOICING (HiFi / Focus / Warm / Analog), STATE (Digital / Compress / Saturate / Mangle). Alt: SPREAD
+  (Off / Wide / Ping), HALF RATE, DIFF TYPE, BOOST 12, AFTER REC (Play / Dub).
+* Footswitches: TAP (tap tempo; record / play in Loop; toggles motion in Mod; steps the motion with Step on) and
+  BYPASS. HOLD (freeze; delete / overload in some modes), STOP and CLEAR for the loop.
+* Presets the pedal way: Preset Left / Live / Right with SAVE L / SAVE R.
+* MIDI page: Sync (Free or MPC tempo), Division, Trails, Step, Scale Ignore, Dry Kill, Dry Clean, CC chart.
+* LEVEL (ALT page) is the output level and parameter 0.
+
+## Pages
+
+PEDAL, ALT, MIDI, BENT. Q-Links are vertical columns of four on each page.
+
+## BENT (rev GC-39)
+
+Clock, Bit Rot, Starve, Finger, Dropout, Loopback, Diodes and the Bend switch. Bend Off is bit-identical to stock.
+
+## Programs
+
+Init, Nice Delay, Soft Chorus, Slap Double, Sagging Echoes, Bouncy Steps, Starved Flange, Cluster Wash, Crushed
+Analog, Crumbling Repeater, Slow Dissolve, Octave Up Echo, Dub Rack, Lo-Fi Half Speed, Phrase Looper, and four bent:
+Bent: Underclocked, Bent: Cold Joints, Bent: Loopback Howl, Bent: Rotten Bits.
+
+## MPC Sample Knob FX
+
+Shortname OVERTIMEZ. Knobs: Time, Feedbk, Wet. Shift knobs: Cluster, Color, Tilt.
+
+## CPU and memory
+
+0.65% of one PC core on heavy settings (153x real time); the MPC is slower, expect a few percent. About 16.4 MB per
+instance (delay 4.8 MB, loop 11.5 MB).
+
+## Not implemented / guessed
+
+* CC numbers are our own (the pedal's MIDI manual was not available), see `docs/CC-MAP.md`.
+* Loop records at the host rate, capped at 60 s at 48 kHz (the pedal records about 3.2 min); not carried over from Long.
+* No loop-state read-out (a plugin cannot write its own parameters).
+* Loop cluster taps are nearest-sample; diffusion is not modulated.
+* Step / Env / scale sequence behaviour is our reading. Balanced I/O and AUX are not modelled.
+
+## Contact
+
+Found a bug? Open an issue here with the plugin version, your MPC model and MPC OS version.
+Anything else: [support@greasy.wtf](mailto:support@greasy.wtf). New releases and announcements:
+[Discord](https://greasy.wtf/discord). Made something with it? We love being tagged:
+[X @GreasyCratez](https://x.com/GreasyCratez) · [Instagram @greasy.wtf](https://instagram.com/greasy.wtf),
+or post it in #show-and-tell on [Discord](https://greasy.wtf/discord).
+All GreasyCratez plugins: [greasy.wtf/cratez](https://greasy.wtf/cratez).
+
+## Licence
+
+Design notes in `docs/DESIGN.md`. MIT licence.
+
+## Build
+
+```
+python tools/build_all.py
+```
+
+## Changes
+
+* **0.1.2** (2026-12-10): first public release.
