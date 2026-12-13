@@ -13,6 +13,7 @@
 // pedal's MIDI is not modelled; docs/CC-MAP.md lists the CC numbers we assigned.
 
 #include "mpc_plugin.h"
+#include "gc_preset_report.h"   // the MPC's knobs follow a preset pick
 #include "overtimez_engine.h"
 #include "overtimez_params.h"
 
@@ -329,7 +330,7 @@ private:
         i.name = "Overtimez";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('O', 'v', 't', 'z');   // == "uid" in plugin.json
-        i.version = 1000;
+        i.version = 1030;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -483,4 +484,4 @@ private:
     std::atomic<int> stage_{ kStageIdle };
 };
 
-MPC_PLUGIN_ENTRY(Overtimez)
+GC_PLUGIN_ENTRY(Overtimez)

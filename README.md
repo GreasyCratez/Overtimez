@@ -3,7 +3,7 @@
 A hybrid 80s rack echo effect for Akai MPC standalone, by GreasyCratez. Modelled on the idea of the Chase Bliss x EAE
 Big Time pedal (no brand, artwork or code copied). Stereo in, stereo out. Not a clone: an original reading.
 
-Status: 0.1.2. Tested on the MPC Key 61 (MPC OS 3.10.1.12), 2026-12-10.
+Status: 0.1.3 (2026-12-12): preset-pick fix only; built and tested offline, not yet tried on an MPC. 0.1.2 was tested on the MPC Key 61 (MPC OS 3.10.1.12), 2026-12-10.
 
 ## Look
 
@@ -79,4 +79,5 @@ python tools/build_all.py
 
 ## Changes
 
+* **0.1.3** (2026-12-12): picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **0.1.2** (2026-12-10): first public release.

@@ -5,8 +5,7 @@
 //
 // SPDX-License-Identifier: MIT
 #include "mpc_plugin.h"
-#undef MPC_PLUGIN_ENTRY
-#define MPC_PLUGIN_ENTRY(x)
+#define GC_PLUGIN_ENTRY(x)   // the plugin's .cpp ends with GC_PLUGIN_ENTRY; the test supplies its own empty one
 #include "../src/Overtimez.cpp"
 
 #include <cstdio>
