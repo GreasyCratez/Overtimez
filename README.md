@@ -1,5 +1,7 @@
 # Overtimez
 
+![Overtimez](docs/screenshots/overtimez.png)
+
 A hybrid 80s rack echo effect for Akai MPC standalone, by GreasyCratez. Modelled on the idea of the Chase Bliss x EAE
 Big Time pedal (no brand, artwork or code copied). Stereo in, stereo out. Not a clone: an original reading.
 
