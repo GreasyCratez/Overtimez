@@ -330,7 +330,7 @@ private:
         i.name = "Overtimez";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('O', 'v', 't', 'z');   // == "uid" in plugin.json
-        i.version = 1030;
+        i.version = 1040;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
