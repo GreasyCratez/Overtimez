@@ -36,6 +36,8 @@ enum P
     kPreset, kSaveL, kSaveR,
     // --- BENT page: circuit bends, all inert while Bend is down -------------------------------------------------------
     kBClock, kBBitRot, kBStarve, kBFinger, kBDropout, kBLoopback, kBDiode, kBend,
+    // --- added in 0.3.0 (never insert above; never lengthen a released choice list, see docs/DESIGN.md) ---------------
+    kFeel,       // what Division means: Straight / Triplet (x 2/3) / Double (x 2)
     kNumParams
 };
 
@@ -50,6 +52,7 @@ constexpr int kCC[kNumParams] = {
     -1, 41,
     -1, -1, -1,
     -1, -1, -1, -1, -1, -1, -1, -1,
+    42,                               // Feel
 };
 
 }  // namespace ovt

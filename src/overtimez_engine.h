@@ -175,6 +175,31 @@ inline float crossoverHz(float x) { return 100.0f * std::pow(80.0f, std::clamp(x
 // Note divisions in quarter notes for the SYNC choice list: 1/2, 1/4., 1/4, 1/8., 1/8, 1/16
 constexpr float kDivQ[6] = { 2.0f, 1.5f, 1.0f, 0.75f, 0.5f, 0.25f };
 constexpr const char* kDivName[6] = { "1/2", "1/4.", "1/4", "1/8.", "1/8", "1/16" };
+// FEEL stretches the division. It is its own parameter because the list above is frozen: a longer list would move every
+// stored 0..1 value (automation, preset slots) to another division.
+enum Feel { kStraight, kTriplet, kDouble };
+constexpr double kFeelMul[3] = { 1.0, 2.0 / 3.0, 2.0 };
+inline double syncQuarters(int division, int feel)
+{
+    return (double)kDivQ[std::clamp(division, 0, 5)] * kFeelMul[std::clamp(feel, 0, 2)];
+}
+// Folds a tapped / synced time into the mode's range by octaves (a 1/2 note in SHORT plays as a 1/4 when it is too long).
+inline float foldSec(float sec, float lo, float hi)
+{
+    while (sec > hi * 1.0f && sec * 0.5f >= lo * 0.99f) sec *= 0.5f;
+    while (sec < lo && sec * 2.0f <= hi * 1.01f) sec *= 2.0f;
+    return sec;
+}
+// The name of a length in quarter notes, or nullptr when it is not a common note.
+inline const char* noteName(double q)
+{
+    static const struct { double q; const char* name; } N[] = {
+        { 16.0, "4/1" }, { 8.0, "2/1" }, { 6.0, "1/1." }, { 4.0, "1/1" }, { 3.0, "1/2." }, { 8.0 / 3.0, "1/1T" }, { 2.0, "1/2" },
+        { 1.5, "1/4." }, { 4.0 / 3.0, "1/2T" }, { 1.0, "1/4" }, { 0.75, "1/8." }, { 2.0 / 3.0, "1/4T" }, { 0.5, "1/8" },
+        { 0.375, "1/16." }, { 1.0 / 3.0, "1/8T" }, { 0.25, "1/16" }, { 1.0 / 6.0, "1/16T" }, { 0.125, "1/32" } };
+    for (const auto& n : N) if (std::fabs(q - n.q) < 0.002 * n.q) return n.name;
+    return nullptr;
+}
 
 struct Settings
 {
@@ -757,11 +782,7 @@ private:
         float lo, hi; modeRange(s_.mode, lo, hi);
         const bool timed = s_.delaySec > 0.0 && s_.mode != kMod;
         float cSec = timed ? (float)s_.delaySec : centreSec(s_.mode);
-        if (timed)
-        {   // fold the tapped / synced time into the mode's range by octaves
-            while (cSec > hi * 1.0f && cSec * 0.5f >= lo * 0.99f) cSec *= 0.5f;
-            while (cSec < lo && cSec * 2.0f <= hi * 1.01f) cSec *= 2.0f;
-        }
+        if (timed) cSec = foldSec(cSec, lo, hi);
         const float ref = timed ? s_.timeRef : 64.0f;
         const float pos = (s_.time - ref) * (1.0f / 64.0f);
         int semis = 0;

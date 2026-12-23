@@ -7,6 +7,7 @@
 #include "mpc_plugin.h"
 #define GC_PLUGIN_ENTRY(x)   // the plugin's .cpp ends with GC_PLUGIN_ENTRY; the test supplies its own empty one
 #include "../src/Overtimez.cpp"
+#include "state_0_1_4.h"
 
 #include <cstdio>
 #include <memory>
@@ -105,6 +106,66 @@ static void testTempo()
     CHECK(std::fabs((double)best - expect) < 6.0, "synced lag");
 }
 
+static int echoLag(Host& h)   // samples from an impulse to its loudest echo, after 3 s of settling
+{
+    for (int d = 0; d < 3 * 48000; d += 128) h.block(128, d, [](int, float& l, float& r) { l = r = 0.0f; });
+    int best = 0; float bv = 0;
+    for (int d = 0; d < 6 * 48000; d += 128)
+    {
+        h.block(128, d, [&](int i, float& l, float& r) { l = r = (i == 0) ? 0.5f : 0.0f; });
+        for (int i = 0; i < 128; ++i) if (d + i >= 8 && std::fabs(h.L[(size_t)i]) > bv) { bv = std::fabs(h.L[(size_t)i]); best = d + i; }
+    }
+    return best;
+}
+
+static void testFeel()
+{
+    std::printf("-- Feel: triplets and doubled notes at 96 BPM, and what the TIME readout says\n");
+    struct C { int mode, div, feel; float time; double quarters; const char* text; };
+    const C cases[] = {
+        { kShort, 2, kStraight, 64, 1.0, "1/4 sync" }, { kShort, 2, kTriplet, 64, 2.0 / 3.0, "1/4T sync" },
+        { kShort, 4, kTriplet, 64, 1.0 / 3.0, "1/8T sync" }, { kShort, 5, kTriplet, 64, 1.0 / 6.0, "1/16T sync" },
+        { kLong, 0, kStraight, 64, 2.0, "1/2 sync" }, { kLong, 0, kTriplet, 64, 4.0 / 3.0, "1/2T sync" },
+        { kLong, 0, kDouble, 64, 4.0, "1/1 sync" }, { kLong, 1, kDouble, 64, 3.0, "1/2. sync" },
+        { kShort, 0, kStraight, 64, 1.0, "1/4 sync" },          // too long for SHORT: halves, and says so
+        { kShort, 0, kDouble, 64, 1.0, "1/4 sync" },
+        { kShort, 2, kStraight, 70, std::exp2(6.0 / 64.0), "667 ms" },   // TIME off centre: the real time
+    };
+    for (const C& c : cases)
+    {
+        Host h; h.tempo = true; h.bpm = 96.0;
+        h.p->set(kSync, 1); h.p->set(kMode, (float)c.mode); h.p->set(kDivision, (float)c.div); h.p->set(kFeel, (float)c.feel);
+        h.p->set(kDry, 0); h.p->set(kFeedback, 0); h.p->set(kWet, 127); h.p->set(kMotion, 0); h.p->set(kColor, 0); h.p->set(kTime, c.time);
+        const double expect = 60.0 / 96.0 * c.quarters * 48000.0;
+        const int lag = echoLag(h);
+        std::string t; h.p->formatValue(kTime, c.time, t);
+        std::printf("   mode %d div %-4s feel %d time %.0f: lag %d, expected %.0f, reads \"%s\"\n", c.mode, kDivName[c.div], c.feel, (double)c.time, lag, expect, t.c_str());
+        CHECK(std::fabs((double)lag - expect) < 6.0, "Feel lag");
+        CHECK(t == c.text, "TIME reads \"%s\", not \"%s\"", t.c_str(), c.text);
+    }
+}
+
+// Projects saved with 0.1.4 must come back exactly: same values, same preset slots, same automation, Feel on Straight.
+static void testOldProjects()
+{
+    std::printf("-- a project saved with 0.1.4\n");
+    Host h; h.tempo = true; h.bpm = 96.0;
+    h.p->set(kFeel, kDouble);      // worst case: loaded over an instance already in use
+    CHECK(h.p->internalLoadState(kState014, sizeof kState014), "0.1.4 state refused");
+    CHECK(h.p->getInt(kSync) == 1 && h.p->getInt(kMode) == kLong && h.p->getInt(kDivision) == 3 && h.p->getInt(kPreset) == 0, "0.1.4 values");
+    CHECK(h.p->getInt(kFeel) == kStraight, "an old project must load with Feel on Straight");
+    std::vector<uint8_t> x; h.p->reset();
+    h.block(128, 0, [](int, float& l, float& r) { l = r = 0.0f; });
+    h.p->saveExtraState(x);
+    const size_t np = (size_t)h.p->numParams();
+    auto slot = [&](int k, int i) { float f; std::memcpy(&f, x.data() + 8 + (size_t)k * (1 + 4 * np) + 1 + 4 * (size_t)i, 4); return h.p->param(i).toPlain(f); };
+    CHECK(std::lround(slot(0, kDivision)) == 0 && std::lround(slot(1, kDivision)) == 4 && slot(0, kFeel) < 0.5f && slot(1, kFeel) < 0.5f, "0.1.4 preset slots");
+    // Automation lanes hold 0..1: the six released divisions keep their places.
+    const char* rel[6] = { "1/2", "1/4.", "1/4", "1/8.", "1/8", "1/16" };
+    CHECK(h.p->param(kDivision).choices.size() == 6 && kFeel == 46, "the released Division list or parameter order changed");
+    for (int k = 0; k < 6; ++k) { h.p->setNormalised(kDivision, (float)k / 5.0f); CHECK(h.p->param(kDivision).choices[(size_t)h.p->getInt(kDivision)] == rel[k], "Division %d", k); }
+}
+
 static void testPresetsAndState()
 {
     std::printf("-- preset slots and the state round trip\n");
@@ -173,6 +234,8 @@ int main()
     setvbuf(stdout, nullptr, _IONBF, 0);
     testPrograms();
     testTempo();
+    testFeel();
+    testOldProjects();
     testPresetsAndState();
     testStress();
     std::printf(fails ? "\n%d FAILED\n" : "\nALL PASSED\n", fails);

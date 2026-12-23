@@ -18,10 +18,11 @@ Momentary switches (Tap, Stop, Clear, Save Left, Save Right) act on every change
 | 20 | Texture | 30 | State | 40 | Dry Clean |
 | 21 | Rate | 31 | Spread | 41 | Division |
 | 22 | Depth | 32 | Half Rate | | |
-| 23 | Crossover | 33 | Diff Type | | |
+| 23 | Crossover | 33 | Diff Type | 42 | Feel |
 
 No CC: Level, Tap, On, Hold, Stop, Clear, Sync, Preset, Save Left, Save Right and the eight BENT parameters.
 
 Choices: Scale Off / Chrom / Harm / Octave. Motion Off / Sine / Square / Env. Mode Mod / Short / Long / Loop.
 Voicing HiFi / Focus / Warm / Analog. State Digital / Compress / Saturate / Mangle. Spread Off / Wide / Ping.
 After Rec Play / Dub. Division 1/2, 1/4., 1/4, 1/8., 1/8, 1/16.
+Feel Straight / Triplet / Double.

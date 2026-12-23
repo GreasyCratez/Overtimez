@@ -91,6 +91,8 @@ public:
         fader("b_loopback", "Loopback", 0);
         ch("b_diode", "Diodes", { "Si", "Ge", "LED" }, 0);
         addParam(boolParam("b_bend", "Bend", false));
+        // 0.3.0: what Division means. Straight is what every older project gets.
+        ch("feel", "Feel", { "Straight", "Triplet", "Double" }, 0);
         if (numParams() != kNumParams) mpc::log("Overtimez: parameter count mismatch");
 
         addPrograms();
@@ -167,9 +169,11 @@ public:
         // --- tap tempo or the MPC's tempo set the centre time; TIME then moves about it ---
         if (tapQ_ > 0.0) { s.delaySec = tapQ_; s.timeRef = tapRef_; }
         const mpc::Transport& tr = ctx.transport;
-        if (effInt(kSync) == 1 && tr.valid && tr.tempoValid && tr.bpm > 20.0 && tr.bpm < 1000.0)
+        const bool tempoOk = tr.valid && tr.tempoValid && tr.bpm > 20.0 && tr.bpm < 1000.0;
+        hostBpm_.store(tempoOk ? (float)tr.bpm : 0.0f, std::memory_order_relaxed);   // for the TIME readout
+        if (effInt(kSync) == 1 && tempoOk)
         {
-            s.delaySec = 60.0 / tr.bpm * kDivQ[std::clamp(effInt(kDivision), 0, 5)];
+            s.delaySec = 60.0 / tr.bpm * syncQuarters(effInt(kDivision), effInt(kFeel));
             s.timeRef = 64.0f;
         }
         s.recCount = recCount_; s.stopCount = stopCount_; s.clearCount = clearCount_; s.stepCount = stepCount_;
@@ -203,8 +207,21 @@ public:
                 if (getInt(kSync) == 1 && getInt(kMode) != kMod)
                 {
                     if (getInt(kScale) != kScOff) { std::snprintf(buf, sizeof buf, "%+d st", -quantSemis((v - 64.0f) / 64.0f, getInt(kScale))); out = buf; return true; }
-                    out = std::string(kDivName[std::clamp(getInt(kDivision), 0, 5)]) + " sync";
-                    return true;
+                    // what really plays: the note after folding into the mode's range, or the time when TIME is off centre
+                    const double q = syncQuarters(getInt(kDivision), getInt(kFeel));
+                    const double bpm = (double)hostBpm_.load(std::memory_order_relaxed);
+                    double sec = 0.0, qPlays = q;
+                    if (bpm > 0.0)
+                    {
+                        float lo, hi; modeRange(getInt(kMode), lo, hi);
+                        sec = (double)foldSec((float)(60.0 / bpm * q), lo, hi);
+                        qPlays = sec * bpm / 60.0;
+                    }
+                    const char* note = noteName(qPlays);
+                    if (note != nullptr && (std::fabs(v - 64.0f) < 0.5f || bpm <= 0.0)) { out = std::string(note) + " sync"; return true; }
+                    sec = std::clamp(sec * std::exp2((double)(v - 64.0f) / 64.0), 0.002, (double)kMaxDelaySec);
+                    std::snprintf(buf, sizeof buf, sec < 1.0 ? "%.0f ms" : "%.2f s", sec < 1.0 ? sec * 1000.0 : sec);
+                    out = buf; return true;
                 }
                 if (getInt(kScale) != kScOff)
                 {
@@ -295,10 +312,12 @@ public:
         uint32_t magic = 0, np = 0;
         if (data == nullptr || size < 8) return;
         std::memcpy(&magic, data, 4); std::memcpy(&np, data + 4, 4);
-        // a state from a version with fewer parameters holds fewer; the rest keep their current values
+        // A state from a version with fewer parameters holds fewer. The missing ones get their defaults, never what this
+        // instance happens to be set to: an old project must sound the way it was saved.
         if (magic != kMagic || np == 0 || np > (uint32_t)kNumParams) return;
         const size_t slotBytes = 1 + sizeof(float) * np;
         if (size < 8 + 2 * slotBytes + np * (1 + sizeof(float))) return;
+        for (int i = (int)np; i < kNumParams; ++i) setNormalised(i, param(i).toNormalised(param(i).def));
         for (;;)   // take the staging buffer (UI thread, microseconds) while the audio thread is not reading it
         {
             int st = stage_.load(std::memory_order_acquire);
@@ -309,12 +328,12 @@ public:
         for (int k = 0; k < 2; ++k)
         {
             staged_.valid[k] = data[pos] != 0; pos += 1;
-            for (int i = (int)np; i < kNumParams; ++i) staged_.v[k][i] = getNormalised(i);
+            for (int i = (int)np; i < kNumParams; ++i) staged_.v[k][i] = param(i).toNormalised(param(i).def);
             std::memcpy(staged_.v[k], data + pos, sizeof(float) * np); pos += sizeof(float) * np;
         }
         for (int i = 0; i < kNumParams; ++i) staged_.held[i] = i < (int)np && data[pos + i] != 0;
         pos += np;
-        for (int i = (int)np; i < kNumParams; ++i) staged_.heldV[i] = getNormalised(i);
+        for (int i = (int)np; i < kNumParams; ++i) staged_.heldV[i] = param(i).toNormalised(param(i).def);
         std::memcpy(staged_.heldV, data + pos, sizeof(float) * np);
         stage_.store(kStageReady, std::memory_order_release);   // taken over by the audio thread (applyStaged)
     }
@@ -330,7 +349,7 @@ private:
         i.name = "Overtimez";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('O', 'v', 't', 'z');   // == "uid" in plugin.json
-        i.version = 1040;
+        i.version = 3000;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;
@@ -467,6 +486,7 @@ private:
     double fs_ = 48000.0;
     int64_t sampleCount_ = 0, lastTapSample_ = -1;
     double tapQ_ = 0.0;
+    std::atomic<float> hostBpm_{ 0.0f };   // the MPC's tempo, 0 = none yet; written by process(), read by the readout
     float tapRef_ = 64.0f, lastTapN_ = 0.0f, lastStopN_ = 0.0f, lastClearN_ = 0.0f;
     int lastMode_ = 1;
     bool motionMuted_ = false;
